@@ -290,7 +290,7 @@ struct ControlView: View {
     }
 
     private var appleSetting: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 6) {
             Toggle(isOn: $state.showOverlay) {
                 Text("Show the red apple while enabled").font(.system(size: 12)).foregroundStyle(TN.text)
             }
@@ -304,6 +304,15 @@ struct ControlView: View {
                     Text("Only the menu bar 🍎 shows when Macinto.sh is on.")
                         .font(.system(size: 10)).foregroundStyle(TN.muted)
                 }
+            }
+            Toggle(isOn: Binding(get: { state.launchAtLogin }, set: { state.setLaunchAtLogin($0) })) {
+                Text("Launch at login").font(.system(size: 12)).foregroundStyle(TN.text)
+            }
+            .toggleStyle(TNSwitchStyle())
+            if state.headlessMode {
+                Text("Headless mode active: auto-enables ∞ on launch (\(Paths.headlessMarkerPath)).")
+                    .font(.system(size: 10)).foregroundStyle(TN.orange)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.horizontal, 4)

@@ -199,6 +199,44 @@ Clicking the menu bar 🍎 brings the control window to the front. It shows the
 time remaining, the duration slider, and the last 10 requests: time, calling
 process and pid, command. Refused or failed requests are red.
 
+## Headless / agent Mac mode
+
+By default Macinto.sh always starts **disabled** and never lets a non-root
+process running as your user enable it. On a dedicated headless Mac mini (for
+example an agent box with FileVault off and automatic login enabled), you can
+explicitly opt the machine into **auto-enabling ∞ on launch** by creating a
+**root-owned** marker file:
+
+```bash
+sudo install -d -m 755 -o root -g wheel "/Library/Application Support/macinto"
+sudo install -m 644 -o root -g wheel /dev/null "/Library/Application Support/macinto/headless-auto-enable"
+```
+
+At launch, Macinto.sh checks with `lstat` that the marker file and every parent
+directory up to `/` are owned by `root` and neither group- nor world-writable
+(no symlinks). When that check passes and both Accessibility and Screen
+Recording setup are already complete, Macinto.sh automatically enables `∞`
+("until turned off") and reports `headless: yes` in `macinto.sh status`.
+Ordinary non-root agents on a personal Mac cannot create this file, so the
+default human-click boundary stays intact.
+
+To have Macinto.sh launch automatically on reboot of a headless Mac, either turn
+on **Launch at login** in the control window or add a `LaunchAgent` under
+`~/Library/LaunchAgents/` pointing to `/Applications/Macinto.sh.app/Contents/MacOS/Macinto`.
+For unattended reboots to keep the desktop unlocked for GUI automation, also
+disable display sleep and the idle screen saver on the agent account:
+
+```bash
+sudo pmset -a sleep 0 displaysleep 0
+defaults -currentHost write com.apple.screensaver idleTime -int 0
+```
+
+To turn headless auto-enable back off, remove the marker file:
+
+```bash
+sudo rm -f "/Library/Application Support/macinto/headless-auto-enable"
+```
+
 ## CLI reference
 
 ```

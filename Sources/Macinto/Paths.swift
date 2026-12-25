@@ -1,4 +1,5 @@
 import Foundation
+import MacintoGeometry
 
 enum Paths {
     static let home = FileManager.default.homeDirectoryForCurrentUser
@@ -13,11 +14,13 @@ enum Paths {
     static let displayName = "Macinto.sh (Dev)"
     /// The CLI command that opens this app's window (`open -a` can't find a name ending in ".sh").
     static let setupCommand = "macinto.sh --dev setup"
+    static let headlessMarkerPath = HeadlessPolicy.devMarkerPath
     #else
     static let socket = supportDir.appendingPathComponent("macinto.sock")
     static let log = home.appendingPathComponent("Library/Logs/macinto.log")
     static let displayName = "Macinto.sh"
     static let setupCommand = "macinto.sh setup"
+    static let headlessMarkerPath = HeadlessPolicy.defaultMarkerPath
     #endif
     /// Name shown in the setup screen and controls. Snapshot renders use the release name.
     nonisolated(unsafe) static var uiName = displayName

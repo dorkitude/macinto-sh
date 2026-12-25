@@ -156,6 +156,12 @@ pub fn render(kind: &str, d: &Value) -> String {
             }
             out.push(format!("enabled: {}", if d["enabled"].as_bool() == Some(true) { "yes" } else { "no" }));
             out.push(format!("remaining: {remaining}"));
+            if d["headless"].as_bool() == Some(true) {
+                out.push("headless: yes".into());
+            }
+            if let Some(login) = d["launch_at_login"].as_bool() {
+                out.push(format!("launch_at_login: {}", if login { "yes" } else { "no" }));
+            }
             out.push(format!("accessibility: {}", granted(&d["permissions"]["accessibility"])));
             out.push(format!("screen_recording: {}", granted(&d["permissions"]["screen_recording"])));
             if d["setup"].is_object() {

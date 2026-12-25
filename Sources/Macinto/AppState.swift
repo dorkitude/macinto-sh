@@ -1,5 +1,7 @@
 import AppKit
 import Combine
+import MacintoGeometry
+import ServiceManagement
 
 struct ActionRecord: Identifiable {
     let id = UUID()
@@ -29,6 +31,10 @@ final class AppState: ObservableObject {
     @Published private(set) var accessibilityGranted = false
     @Published private(set) var screenRecordingGranted = false
     @Published var recordingActive = false
+    /// True when the root-owned headless auto-enable marker is present on disk.
+    @Published private(set) var headlessMode = false
+    /// True when SMAppService.mainApp is registered to launch at login.
+    @Published private(set) var launchAtLogin = false
 
     /// Which screen the control window shows.
     enum Screen: Equatable { case onboarding, tutorial, control }
@@ -185,6 +191,8 @@ final class AppState: ObservableObject {
     private init() {
         refreshPermissions()
         refreshCLIInstalled()
+        refreshHeadlessMode()
+        refreshLaunchAtLogin()
         advanceWork?.cancel()
         advanceWork = nil
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
@@ -250,6 +258,58 @@ final class AppState: ObservableObject {
         }
         refreshPermissions()
         refreshCLIInstalled()
+        refreshHeadlessMode()
+        refreshLaunchAtLogin()
+    }
+
+    func refreshHeadlessMode() {
+        #if DEBUG
+        if preview != nil { return }
+        #endif
+        let active = HeadlessPolicy.isEnabled(markerPath: Paths.headlessMarkerPath)
+        if active != headlessMode { headlessMode = active }
+    }
+
+    func refreshLaunchAtLogin() {
+        #if DEBUG
+        if preview != nil { return }
+        #endif
+        let on = SMAppService.mainApp.status == .enabled
+        if on != launchAtLogin { launchAtLogin = on }
+    }
+
+    func setLaunchAtLogin(_ on: Bool) {
+        #if DEBUG
+        if preview != nil { ActionLog.shared.write(event: "DEBUG: preview: Launch at login ignored"); return }
+        #endif
+        do {
+            if on {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+            ActionLog.shared.write(event: "launch at login \(on ? "on" : "off")")
+        } catch {
+            ActionLog.shared.write(event: "launch at login \(on ? "enable" : "disable") failed: \(error.localizedDescription)")
+        }
+        refreshLaunchAtLogin()
+    }
+
+    /// Auto-enable ∞ at launch when a valid root-owned headless marker file is present and setup is complete.
+    func applyHeadlessAutoEnableIfNeeded() {
+        #if DEBUG
+        if preview != nil { return }
+        #endif
+        refreshHeadlessMode()
+        guard headlessMode else { return }
+        guard setupComplete else {
+            ActionLog.shared.write(event: "headless auto-enable deferred: setup not finished")
+            return
+        }
+        guard !enabled else { return }
+        durationIndex = Self.durations.count - 1
+        enable(for: nil)
+        ActionLog.shared.write(event: "headless mode active (\(Paths.headlessMarkerPath)): auto-enabled until turned off")
     }
 
     func refreshPermissions() {

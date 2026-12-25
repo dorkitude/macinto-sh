@@ -188,6 +188,8 @@ enum Commands {
             "setup": s.setupJSON,
             "enabled": .bool(s.enabled),
             "unlimited": .bool(s.enabled && s.remainingSeconds == nil),
+            "headless": .bool(s.headlessMode),
+            "launch_at_login": .bool(s.launchAtLogin),
             "remaining_seconds": s.remainingSeconds.map { .int($0) } ?? .null,
             "permissions": ["accessibility": .bool(s.accessibilityGranted),
                             "screen_recording": .bool(s.screenRecordingGranted)],

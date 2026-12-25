@@ -168,6 +168,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Setup needed: show it right away, without taking focus.
         if state.screen != .control {
             showControlWindow(explicit: false)
+        } else {
+            state.applyHeadlessAutoEnableIfNeeded()
         }
 
         // If macOS hid the menu bar icon (no room), open the control window so Macinto stays reachable.
